@@ -78,7 +78,7 @@ Train the model before launching the app.
 └── README.md
 ```
 
-The original exploratory notebook is retained in the repository. The Python training script provides a reproducible path for running the workflow outside Google Colab.
+The original exploratory notebook is retained at the repository root. The Python training script provides a reproducible path for running the workflow outside Google Colab.
 
 ## Methodology
 
