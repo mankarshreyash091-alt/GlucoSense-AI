@@ -5,7 +5,7 @@ import joblib
 import pandas as pd
 import streamlit as st
 
-MODEL_PATH = Path("artifacts/glucosense_model.joblib")
+MODEL_PATH = Path("glucosense_random_forest.pkl")
 
 st.set_page_config(page_title="GlucoSense AI", page_icon="🧪", layout="centered")
 st.title("GlucoSense AI")
@@ -19,10 +19,20 @@ if not MODEL_PATH.exists():
     st.error("Model not found. First run: python -m src.train --data data/raw/diabetes.csv")
     st.stop()
 
-bundle = joblib.load(MODEL_PATH)
-model = bundle["model"]
-features = bundle["feature_columns"]
-threshold = float(bundle.get("threshold", 0.5))
+model = joblib.load(MODEL_PATH)
+
+features = [
+    "Pregnancies",
+    "Glucose",
+    "BloodPressure",
+    "SkinThickness",
+    "Insulin",
+    "BMI",
+    "DiabetesPedigreeFunction",
+    "Age"
+]
+
+threshold = 0.5
 
 with st.form("prediction_form"):
     st.caption("Enter a hypothetical example to explore how the model responds.")
