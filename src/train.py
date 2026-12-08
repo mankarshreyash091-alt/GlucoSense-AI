@@ -11,6 +11,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
@@ -88,7 +89,12 @@ def build_candidates() -> dict[str, Pipeline]:
             LogisticRegression(max_iter=2000, class_weight="balanced", random_state=42)
         ),
         "Support Vector Machine": pipeline(
-            SVC(kernel="rbf", probability=True, class_weight="balanced", random_state=42)
+            CalibratedClassifierCV(
+                estimator=SVC(kernel="rbf", class_weight="balanced", random_state=42),
+                method="sigmoid",
+                cv=StratifiedKFold(n_splits=5, shuffle=True, random_state=42),
+                ensemble=False,
+            )
         ),
         "Random Forest": pipeline(
             RandomForestClassifier(
@@ -123,6 +129,25 @@ def train(data_path: str, output_dir: str = "artifacts") -> dict[str, object]:
     best_model = candidates[best_name]
     best_model.fit(X_train, y_train)
 
+    # Import lazily inside train() to avoid a circular import with src.explain,
+    # which imports FEATURE_COLUMNS and ZERO_AS_MISSING from this module.
+    from src.explain import build_background_data, compute_global_importance
+
+    # Build the SHAP background solely from X_train so X_test remains untouched
+    # for evaluation and global importance scoring.
+    shap_background = build_background_data(
+        best_model,
+        X_train,
+        y_train=y_train,
+        feature_columns=FEATURE_COLUMNS,
+    )
+    global_importance = compute_global_importance(
+        best_model,
+        shap_background,
+        X_test,
+        feature_columns=FEATURE_COLUMNS,
+    )
+
     probabilities = best_model.predict_proba(X_test)[:, 1]
     predictions = (probabilities >= 0.5).astype(int)
     metrics = {
@@ -140,6 +165,8 @@ def train(data_path: str, output_dir: str = "artifacts") -> dict[str, object]:
             "test_rows": int(len(y_test)),
         },
         "feature_columns": FEATURE_COLUMNS,
+        "global_feature_importance": global_importance,
+        "global_importance_evaluation_rows": int(len(X_test)),
         "note": "Educational evaluation only; not evidence of clinical validity.",
     }
 
@@ -151,6 +178,9 @@ def train(data_path: str, output_dir: str = "artifacts") -> dict[str, object]:
             "model_name": best_name,
             "feature_columns": FEATURE_COLUMNS,
             "threshold": 0.5,
+            # Store background rows as plain Python dicts so joblib artifacts remain
+            # serialization-safe across pandas versions and app.py never reads raw CSVs.
+            "shap_background": shap_background.to_dict(orient="records"),
         },
         output / "glucosense_model.joblib",
     )

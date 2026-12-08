@@ -13,9 +13,13 @@ venv/
 data/raw/*.csv
 artifacts/
 *.joblib
+*.pkl
 
 # OS / editor
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+
+# Legacy local comparison output
+model_comparison_results.csv
