@@ -189,7 +189,7 @@ Global SHAP mean absolute contribution ranking on the `154` held-out test rows: 
 
 ## Limitations & Responsible Use
 
-- **Small, historical, population-specific dataset:** Trained on `768` historical records representing a narrow population; model behavior may not generalize to other demographics or clinical settings.
+- **Small, historical, population-specific dataset:** Evaluated using a dataset of `768` historical records representing a narrow population, with `614` records used for training and `154` held out for testing; model behavior may not generalize to other demographics or clinical settings.
 - **Substantial missingness in raw measurements:** Features such as `Insulin` and `SkinThickness` contain large numbers of clinical zeros (`374` and `227` rows respectively), making predictions sensitive to median imputation assumptions.
 - **No clinical validation:** Neither cross-validation nor held-out split metrics establish clinical safety, diagnostic accuracy, or calibration for patient care.
 - **Fixed threshold (`0.50`):** The demo uses a fixed `0.50` cutoff on balanced-class probabilities rather than a clinically tuned operating point.
